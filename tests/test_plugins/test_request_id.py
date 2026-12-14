@@ -8,7 +8,10 @@ from starlette.testclient import TestClient
 
 from starlette_context import plugins
 from starlette_context.header_keys import HeaderKeys
-from starlette_context.middleware import ContextMiddleware
+from starlette_context.middleware import (
+    ContextMiddleware,
+    RawContextMiddleware,
+)
 from tests.conftest import dummy_request_id
 
 
@@ -70,3 +73,20 @@ def test_force_new_uuid():
     assert response.status_code == status.HTTP_204_NO_CONTENT
     assert HeaderKeys.request_id in response.headers
     assert response.headers.get(HeaderKeys.request_id) != dummy_request_id
+
+
+def test_raw_middleware_replaces_existing_request_id():
+    async def with_header(request: Request) -> Response:
+        return Response(headers={"X-Request-ID": "placeholder"})
+
+    raw_app = Starlette(
+        routes=[Route("/", with_header)],
+        middleware=[
+            Middleware(
+                RawContextMiddleware, plugins=(plugins.RequestIdPlugin(),)
+            )
+        ],
+    )
+    with TestClient(raw_app) as raw_client:
+        response = raw_client.get("/", headers=headers)
+    assert response.headers.get_list("X-Request-ID") == [dummy_request_id]
