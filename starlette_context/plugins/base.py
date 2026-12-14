@@ -106,4 +106,4 @@ class PluginUUIDBase(Plugin):
         else:
             if arg["type"] == "http.response.start":
                 headers = MutableHeaders(scope=arg)
-                headers.append(self.key, value)
+                headers[self.key] = value
